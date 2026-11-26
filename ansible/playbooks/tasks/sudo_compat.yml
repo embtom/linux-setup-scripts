@@ -1,0 +1,40 @@
+---
+- name: Check sudo implementation
+  ansible.builtin.command:
+    argv: [sudo, -A, -V]
+  become: false
+  changed_when: false
+  check_mode: false
+  register: sudo_compat_version
+  when: ansible_become_exe is not defined
+
+- name: Check for traditional sudo
+  ansible.builtin.stat:
+    path: /usr/bin/sudo.ws
+  become: false
+  register: sudo_compat_sudo_ws
+  when:
+    - ansible_become_exe is not defined
+    - sudo_compat_version.stdout is search('(?i)sudo-rs')
+
+- name: Require traditional sudo when using sudo-rs
+  ansible.builtin.assert:
+    that:
+      - sudo_compat_sudo_ws.stat.exists
+      - sudo_compat_sudo_ws.stat.isreg
+      - sudo_compat_sudo_ws.stat.executable
+    fail_msg: >-
+      Ansible cannot reliably recognize sudo-rs password prompts.
+      Install traditional sudo at /usr/bin/sudo.ws or configure
+      ansible_become_exe with a compatible sudo executable.
+    quiet: true
+  when:
+    - ansible_become_exe is not defined
+    - sudo_compat_version.stdout is search('(?i)sudo-rs')
+
+- name: Use traditional sudo with sudo-rs
+  ansible.builtin.set_fact:
+    ansible_become_exe: /usr/bin/sudo.ws
+  when:
+    - ansible_become_exe is not defined
+    - sudo_compat_version.stdout is search('(?i)sudo-rs')

@@ -153,14 +153,16 @@ Pass an SSH host name, address, or alias to deploy to a remote workstation:
 ```bash
 ./scripts/deploy --host mars
 ./scripts/deploy --host 192.168.1.50
+./scripts/deploy --host bine@fujitsu-ESPRIMO --tag shell
 ```
 
 The inventory contains a `remote` placeholder with `ansible_connection: ssh`.
 At runtime, `--host` supplies its `ansible_host`, so remote machines do not need
-to be committed to the inventory. The remote SSH user defaults to the current
-control user's name; configure it in `ansible/inventories/production/group_vars/all.yml`
-when the target uses a different account. Ansible displays the resolved
-deployment target before it applies roles.
+to be committed to the inventory. Use `USER@HOST` to specify a different SSH
+user; otherwise the user defaults to the current control user's name or the
+value configured in `ansible/inventories/production/group_vars/all.yml`.
+SSH authentication must succeed before Ansible can use the prompted sudo
+password. Ansible displays the resolved deployment target before it applies roles.
 
 ## Run Selected Roles
 

@@ -4,6 +4,10 @@
   become: false
 
   pre_tasks:
+    - name: Configure sudo compatibility
+      ansible.builtin.import_tasks: tasks/sudo_compat.yml
+      tags: [always]
+
     - name: Show deployment target
       ansible.builtin.debug:
         msg: "Deploying to {{ inventory_hostname }} ({{ ansible_host | default(inventory_hostname) }})"

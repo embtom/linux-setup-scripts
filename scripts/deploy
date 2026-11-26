@@ -10,7 +10,7 @@ usage() {
     cat <<EOF
 Usage: $0 [--host HOST] [--tag TAG]
 
-  -H, --host HOST   Deploy to a remote host over SSH (default: localhost)
+  -H, --host HOST   Deploy over SSH, optionally as USER@HOST (default: localhost)
   -t, --tag TAG     Run only the specified Ansible tag
       --help        Show this help
 EOF
@@ -44,7 +44,17 @@ case "${HOST}" in
     ;;
     *)
     LIMIT=(--limit remote)
-    HOST_ARGS=(--extra-vars "ansible_host=${HOST}")
+    if [[ "${HOST}" == *@* ]]; then
+        SSH_USER="${HOST%%@*}"
+        SSH_HOST="${HOST#*@}"
+        if [[ -z "${SSH_USER}" || -z "${SSH_HOST}" || "${SSH_HOST}" == *@* ]]; then
+            echo "Invalid remote host: expected USER@HOST" >&2
+            exit 2
+        fi
+        HOST_ARGS=(--extra-vars "ansible_host=${SSH_HOST}" --extra-vars "ansible_user=${SSH_USER}")
+    else
+        HOST_ARGS=(--extra-vars "ansible_host=${HOST}")
+    fi
     ;;
 esac
 
