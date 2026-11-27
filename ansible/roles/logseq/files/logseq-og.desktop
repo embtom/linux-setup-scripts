@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Logseq OG
+Comment=Privacy-first knowledge base
+Exec=/usr/local/bin/logseq-og
+Icon=logseq-og
+Terminal=false
+Type=Application
+Categories=Office;

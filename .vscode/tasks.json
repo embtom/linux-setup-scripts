@@ -74,6 +74,7 @@
       "options": [
         "common",
         "git",
+        "logseq",
         "nftables",
         "podman",
         "router",

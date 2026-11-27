@@ -9,6 +9,7 @@ SSH.
 | Tag | Role | Configuration |
 | --- | --- | --- |
 | `common` | `common` | Base development packages and Node.js 24 LTS |
+| `logseq` | `logseq` | Logseq OG 1.0.0 AppImage and desktop launcher (x86-64) |
 | `systemd` | `systemd` | `systemd-resolved`, mDNS, NSS, and NetworkManager DNS integration |
 | `ssh` | `ssh_hardening` | OpenSSH server installation and ssh-audit-based cryptographic hardening |
 | `podman` | `podman` | Rootless Podman and Podman Compose configuration |
@@ -25,6 +26,11 @@ and forwarding, and applies connection limits. These SSHD policies can be
 overridden with `ssh_hardening_*` variables. Ensure key-based access works
 before deploying the role remotely; it does not configure a firewall or
 Fail2Ban.
+
+The `logseq` role installs the file-based Logseq OG 1.0.0 beta from the
+upstream AppImage, along with its FUSE 2 dependency. It supports x86-64 only;
+the role fails on other architectures. Run `./scripts/deploy --tag logseq` to
+install it separately. The release is pinned and is not updated automatically.
 
 ## Testing DNS and mDNS
 

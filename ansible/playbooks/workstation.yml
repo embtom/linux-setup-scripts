@@ -18,6 +18,8 @@
       tags: [common]
     - role: git_config
       tags: [git]
+    - role: logseq
+      tags: [logseq]
     - role: podman
       tags: [podman]
     - role: nftables
