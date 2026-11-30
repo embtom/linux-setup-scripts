@@ -78,6 +78,7 @@
         "nftables",
         "podman",
         "router",
+        "scanner",
         "scripts",
         "shell",
         "ssh",
