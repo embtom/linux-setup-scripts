@@ -9,6 +9,7 @@ SSH.
 | Tag | Role | Configuration |
 | --- | --- | --- |
 | `common` | `common` | Base development packages and Node.js 24 LTS |
+| `firefox` | `firefox` | Firefox access to the Debian system CA trust store |
 | `logseq` | `logseq` | Logseq OG 1.0.0 AppImage and desktop launcher (x86-64) |
 | `systemd` | `systemd` | `systemd-resolved`, mDNS, NSS, and NetworkManager DNS integration |
 | `ssh` | `ssh_hardening` | OpenSSH server installation and ssh-audit-based cryptographic hardening |
@@ -31,6 +32,17 @@ The `logseq` role installs the file-based Logseq OG 1.0.0 beta from the
 upstream AppImage, along with its FUSE 2 dependency. It supports x86-64 only;
 the role fails on other architectures. Run `./scripts/deploy --tag logseq` to
 install it separately. The release is pinned and is not updated automatically.
+
+The `firefox` role installs the p11-kit trust module and replaces the
+system-wide Firefox policy file, including any other existing policies. It does
+not install Firefox or add certificates. Add trusted CA certificates as `.crt`
+files under `/usr/local/share/ca-certificates`, run `sudo update-ca-certificates`,
+and restart Firefox. Deploy the role with `./scripts/deploy --tag firefox`.
+Check `about:policies` for `SecurityDevices` and Firefox's Security Devices
+settings for `Debian System Trust`. This policy path is for native Firefox
+installations; sandboxed Snap or Flatpak builds may not see it or the module.
+Mozilla's `ImportEnterpriseRoots` policy does not import the Linux trust store.
+Trusting a CA allows it to authenticate websites; add only CAs you trust.
 
 ## Testing DNS and mDNS
 
