@@ -1,0 +1,49 @@
+---
+- name: Install system certificate and PKCS11 trust packages
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - p11-kit-modules
+    state: present
+  become: true
+
+- name: Find the installed PKCS11 trust module
+  ansible.builtin.command:
+    argv: [dpkg-query, -L, p11-kit-modules]
+  register: firefox_p11_package_files
+  changed_when: false
+  check_mode: false
+
+- name: Select the PKCS11 trust module
+  ansible.builtin.set_fact:
+    firefox_p11_modules: >-
+      {{ firefox_p11_package_files.stdout_lines
+         | select('match', '^/usr/lib/[^/]+/pkcs11/p11-kit-trust\.so$')
+         | list }}
+
+- name: Require exactly one PKCS11 trust module
+  ansible.builtin.assert:
+    that:
+      - firefox_p11_modules | length == 1
+    fail_msg: "Expected exactly one p11-kit-trust.so in the p11-kit-modules package."
+
+- name: Ensure Firefox policy directory exists
+  ansible.builtin.file:
+    path: /etc/firefox/policies
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Configure Firefox system trust policy
+  ansible.builtin.copy:
+    dest: /etc/firefox/policies/policies.json
+    content: |
+      {
+        "policies": {
+          "SecurityDevices": {
+            "Debian System Trust": {{ firefox_p11_modules[0] | to_json }}
+          }
+        }
+      }
+    mode: "0644"
+  become: true

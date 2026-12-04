@@ -73,6 +73,7 @@
       "description": "Select role to run",
       "options": [
         "common",
+        "firefox",
         "git",
         "logseq",
         "nftables",
