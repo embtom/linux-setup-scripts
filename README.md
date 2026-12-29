@@ -19,7 +19,7 @@ SSH.
 | `shell` | `shell_config` | Fish, Starship, direnv, fzf, pyenv, fonts, and Konsole profile |
 | `scripts` | `system_scripts` | Helper scripts in `/usr/local/bin` |
 | `vscode` | `vscode` | VS Code repository, application, settings, and extensions |
-| `git` | `git_config` | Global Git configuration |
+| `git` | `git_config` | Global Git configuration and oo7 credential helper |
 | `yakuake` | `yakuake` | Yakuake configuration and user systemd service |
 
 The `ssh` role defaults to public-key-only authentication, disables root login
@@ -43,6 +43,25 @@ settings for `Debian System Trust`. This policy path is for native Firefox
 installations; sandboxed Snap or Flatpak builds may not see it or the module.
 Mozilla's `ImportEnterpriseRoots` policy does not import the Linux trust store.
 Trusting a CA allows it to authenticate websites; add only CAs you trust.
+
+The `git` role installs `git-credential-oo7` 0.7.3 with Cargo in
+`~/.local/bin`. On Debian 13 (Trixie), it installs Cargo and Rust from
+`trixie-backports`, which must already be enabled in the APT sources. On other
+systems, install Cargo and Rust 1.95 or newer for the target user before
+running `./scripts/deploy --tag git`. The helper requires an available,
+unlocked Secret Service keyring and a user D-Bus session. Git will prompt for
+credentials when needed; use a personal access token where your Git host
+requires one. The managed Git configuration clears credential helpers
+configured earlier, but helpers configured later or for specific URLs can still
+take precedence.
+
+The role manages these Git settings and aliases in one block in `~/.gitconfig`
+so VS Code Dev Containers can copy them into containers. Existing containers
+may need to be rebuilt to pick up changes. The oo7 executable and an accessible
+Secret Service keyring must also be available inside a container for the
+copied helper configuration to work; copying `.gitconfig` does not provide
+them. Alias dependencies such as Git, `sort`, and `numfmt` must also be
+available in the container. Settings outside the managed block are preserved.
 
 ## Testing DNS and mDNS
 
