@@ -29,16 +29,30 @@ jobs:
 
       - name: Install dependencies
         run: |
+          PATH="$(python3 -c '
+          import os
+          print(":".join(path for path in os.environ["PATH"].split(":") if path != "/opt/pipx_bin"))
+          ')"
+          export PATH
           ./scripts/install-requirements
           ./scripts/install-ansible
 
       - name: Run linters
         run: ./scripts/ansible-lint --github-format
 
+      - name: Check for ansible-lint results
+        id: sarif
+        if: always()
+        run: |
+          if [ -s scripts/ansible-lint.sarif ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish ansible-lint results
         uses: github/codeql-action/upload-sarif@v4
         if: >-
           always() &&
+          steps.sarif.outputs.available == 'true' &&
           !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork)
         with:
           sarif_file: scripts/ansible-lint.sarif
