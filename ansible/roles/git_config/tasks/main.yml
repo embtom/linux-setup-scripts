@@ -1,30 +1,97 @@
 ---
-- name: Install meld diff tool
+- name: Install Git and build dependencies
   ansible.builtin.apt:
-    name: meld
+    name:
+      - build-essential
+      - git
+      - meld
     state: present
   become: true
 
-- name: Ensure git config directory exists
+- name: Install Rust toolchain from Debian Trixie backports
+  ansible.builtin.apt:
+    name:
+      - cargo>=1.95
+      - rustc>=1.95
+    default_release: trixie-backports
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+  become: true
+  when:
+    - ansible_facts['distribution'] == 'Debian'
+    - ansible_facts['distribution_release'] == 'trixie'
+
+- name: Check Rust toolchain
+  ansible.builtin.command:
+    argv:
+      - "{{ item }}"
+      - --version
+  environment:
+    PATH: >-
+      {{ ('/usr/bin:' if ansible_facts['distribution'] == 'Debian'
+      and ansible_facts['distribution_release'] == 'trixie' else '')
+      ~ home_dir ~ '/.cargo/bin:' ~ ansible_facts['env']['PATH'] }}
+  loop:
+    - cargo
+    - rustc
+  register: git_config_rust_toolchain
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Require Rust 1.95 or newer
+  ansible.builtin.assert:
+    that:
+      - item.rc == 0
+      - >-
+        (item.stdout | default('') | regex_search('[0-9]+\\.[0-9]+\\.[0-9]+')
+        | default('0.0.0', true)) is version('1.95.0', '>=')
+    fail_msg: >-
+      git-credential-oo7 requires Cargo and Rust 1.95 or newer.
+      Install a recent Rust toolchain for {{ ansible_user }} and rerun the git role.
+  loop: "{{ git_config_rust_toolchain.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Ensure user-local installation directory exists
   ansible.builtin.file:
-    path: "{{ home_dir }}/.config/git"
+    path: "{{ home_dir }}/.local"
     state: directory
     owner: "{{ ansible_user }}"
     mode: "0755"
 
-- name: Deploy ansible gitconfig snippet
-  ansible.builtin.copy:
-    src: gitconfig
-    dest: "{{ home_dir }}/.config/git/ansible_gitconfig"
-    owner: "{{ ansible_user }}"
-    mode: "0644"
+- name: Install oo7 Git credential helper
+  community.general.cargo:
+    name: git-credential-oo7
+    version: "0.7.3"
+    locked: true
+    path: "{{ home_dir }}/.local"
+    state: present
+  environment:
+    PATH: >-
+      {{ ('/usr/bin:' if ansible_facts['distribution'] == 'Debian'
+      and ansible_facts['distribution_release'] == 'trixie' else '')
+      ~ home_dir ~ '/.cargo/bin:' ~ ansible_facts['env']['PATH'] }}
 
-- name: Include ansible gitconfig snippet via git include
+- name: Remove legacy managed Git configuration blocks
   ansible.builtin.blockinfile:
     path: "{{ home_dir }}/.gitconfig"
     create: true
-    marker: "; {mark} ANSIBLE MANAGED BLOCK"
-    block: |
-      [include]
-          path = {{ home_dir }}/.config/git/ansible_gitconfig
+    marker: "; {mark} {{ item }}"
+    state: absent
+    mode: "0644"
+  loop:
+    - ANSIBLE MANAGED BLOCK
+    - ANSIBLE MANAGED GIT ALIASES
+
+- name: Manage global Git configuration
+  ansible.builtin.blockinfile:
+    path: "{{ home_dir }}/.gitconfig"
+    create: true
+    marker: "; {mark} ANSIBLE MANAGED GIT CONFIG"
+    block: |-
+      {{ lookup('ansible.builtin.file', 'gitconfig') }}
+      {{ lookup('ansible.builtin.file', 'gitconfig_aliases') }}
     mode: "0644"
