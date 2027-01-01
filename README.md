@@ -46,7 +46,7 @@ Trusting a CA allows it to authenticate websites; add only CAs you trust.
 
 The `git` role installs `git-credential-oo7` 0.7.3 with Cargo in
 `~/.local/bin`. On Debian 13 (Trixie), it installs Cargo and Rust from
-`trixie-backports`, which must already be enabled in the APT sources. On other
+`trixie-backports`, adding the repository if needed. On other
 systems, install Cargo and Rust 1.95 or newer for the target user before
 running `./scripts/deploy --tag git`. The helper requires an available,
 unlocked Secret Service keyring and a user D-Bus session. Git will prompt for

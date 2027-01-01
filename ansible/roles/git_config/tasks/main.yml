@@ -8,6 +8,47 @@
     state: present
   become: true
 
+- name: Refresh APT cache before checking Debian Trixie backports
+  ansible.builtin.apt:
+    update_cache: true
+  become: true
+  when:
+    - ansible_facts['distribution'] == 'Debian'
+    - ansible_facts['distribution_release'] == 'trixie'
+
+- name: Check for an existing Debian Trixie backports source
+  ansible.builtin.command:
+    argv:
+      - apt-cache
+      - policy
+  environment:
+    LC_ALL: C
+  register: git_config_apt_policy
+  changed_when: false
+  check_mode: false
+  when:
+    - ansible_facts['distribution'] == 'Debian'
+    - ansible_facts['distribution_release'] == 'trixie'
+
+- name: Add Debian Trixie backports repository
+  ansible.builtin.deb822_repository:
+    name: debian-trixie-backports
+    types: deb
+    uris: https://deb.debian.org/debian
+    suites: trixie-backports
+    components: main
+    signed_by: /usr/share/keyrings/debian-archive-keyring.gpg
+    state: present
+  become: true
+  notify: Refresh Debian Trixie backports apt package cache
+  when:
+    - ansible_facts['distribution'] == 'Debian'
+    - ansible_facts['distribution_release'] == 'trixie'
+    - git_config_apt_policy.stdout is not search('(?m)^\\s*release .*\\bn=trixie-backports,.*\\bc=main(?:,|$)')
+
+- name: Refresh Debian Trixie backports cache before package installation
+  ansible.builtin.meta: flush_handlers
+
 - name: Install Rust toolchain from Debian Trixie backports
   ansible.builtin.apt:
     name:
